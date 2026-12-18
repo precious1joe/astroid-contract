@@ -118,23 +118,9 @@ fn past_grace(h: &Harness, deadline: u64) {
 /// Whether the host event log recorded a structured [`ContractEvent`]
 /// (single topic equal to the variant symbol).
 fn emitted(h: &Harness, event: &ContractEvent) -> bool {
-    let topic: soroban_sdk::Val = match event {
-        ContractEvent::EscrowCreated { .. } => {
-            soroban_sdk::Symbol::new(&h.env, "EscrowCreated").into_val(&h.env)
-        }
-        ContractEvent::EscrowReleased { .. } => {
-            soroban_sdk::Symbol::new(&h.env, "EscrowReleased").into_val(&h.env)
-        }
-        ContractEvent::EscrowRefunded { .. } => {
-            soroban_sdk::Symbol::new(&h.env, "EscrowRefunded").into_val(&h.env)
-        }
-        _ => return false,
-    };
-    h.env
-        .events()
-        .all()
-        .iter()
-        .any(|(_id, topics, _data)| topics.contains(topic))
+    h.env.events().all().iter().any(|(_id, _topics, data)| {
+        ContractEvent::try_from_val(&h.env, &data) == Ok(event.clone())
+    })
 }
 
 // ---------------------------------------------------------------------------

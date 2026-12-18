@@ -564,12 +564,7 @@ impl EscrowContract {
         mark_release_approval(&env, id, &caller);
         condition.approvals = checked_add(condition.approvals as i128, 1)? as u32;
         store_release_condition(&env, id, &condition);
-        events::emit(
-            &env,
-            events::topic::ESCROW,
-            symbol_short!("approval"),
-            (id, caller, condition.approvals, condition.threshold),
-        );
+        events::escrow_approval(&env, id, &caller, condition.approvals, condition.threshold);
         Ok(condition.approvals)
     }
 
@@ -1023,12 +1018,6 @@ impl EscrowContract {
             );
             Ok(claimable)
         } else {
-            // `Created`: the escrow was initialized but never funded, so the
-            // contract holds nothing for it. Settling it here would mark it
-            // `Released` with zero value moved — permanently blocking the
-            // sender's `fund` call — and announce transfers that never
-            // happened. The time lock is still reported first so a premature
-            // claim keeps its familiar `TimeLockActive` code.
             if now < Self::grace_end(&escrow)? {
                 return Err(Error::TimeLockActive);
             }
@@ -1155,12 +1144,6 @@ impl EscrowContract {
             },
         );
         events::escrow_funds_released(&env, id, &escrow.recipient, remaining);
-        events::emit(
-            &env,
-            events::topic::ESCROW,
-            symbol_short!("released"),
-            (id, arbiter, release_amount),
-        );
         Ok(())
     }
 
@@ -1224,12 +1207,6 @@ impl EscrowContract {
             },
         );
         events::escrow_funds_refunded(&env, id, &escrow.sender, remaining);
-        events::emit(
-            &env,
-            events::topic::ESCROW,
-            symbol_short!("refunded"),
-            (id, caller),
-        );
         Ok(())
     }
 
