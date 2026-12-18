@@ -564,12 +564,7 @@ impl EscrowContract {
         mark_release_approval(&env, id, &caller);
         condition.approvals = checked_add(condition.approvals as i128, 1)? as u32;
         store_release_condition(&env, id, &condition);
-        events::emit(
-            &env,
-            events::topic::ESCROW,
-            symbol_short!("approval"),
-            (id, caller, condition.approvals, condition.threshold),
-        );
+        events::escrow_approval(&env, id, &caller, condition.approvals, condition.threshold);
         Ok(condition.approvals)
     }
 
